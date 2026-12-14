@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Giza World — Demo</title>
+<meta name="description" content="Giza World demo video">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { height: 100%; }
+  body { background: #0a0a0b; }
+  /* 让视频在黑底上更沉浸 */
+  video::-webkit-media-controls-panel { background-image: linear-gradient(transparent, rgba(0,0,0,.75)); }
+</style>
+</head>
+<body class="min-h-screen text-white antialiased overflow-hidden">
+
+  <!-- 背景光晕 -->
+  <div class="pointer-events-none fixed inset-0 -z-10">
+    <div class="absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl"></div>
+    <div class="absolute bottom-0 right-0 h-[420px] w-[420px] translate-x-1/4 translate-y-1/4 rounded-full bg-sky-500/10 blur-3xl"></div>
+  </div>
+
+  <div class="flex min-h-screen flex-col">
+
+    <!-- 顶部标题栏 -->
+    <header class="flex items-center justify-between px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <span class="inline-block h-2 w-2 rounded-full bg-amber-400"></span>
+        <h1 class="text-sm font-medium tracking-[0.2em] text-white/80 sm:text-base">GIZA WORLD · DEMO</h1>
+      </div>
+      <a href="./demo.mp4" download
+         class="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/60 transition hover:border-white/40 hover:text-white/90">
+        下载视频
+      </a>
+    </header>
+
+    <!-- 视频区域 -->
+    <main class="flex flex-1 items-center justify-center px-2 pb-2 sm:px-6">
+      <div class="relative w-full max-w-6xl">
+        <video id="demo"
+               class="mx-auto block max-h-[82vh] w-auto max-w-full rounded-xl bg-black shadow-2xl shadow-black/60 ring-1 ring-white/10"
+               controls autoplay muted loop playsinline preload="metadata">
+          <source src="./demo.mp4" type="video/mp4">
+        </video>
+
+        <!-- 视频缺失时的提示 -->
+        <div id="missing" class="hidden mx-auto max-w-lg rounded-xl border border-white/10 bg-white/5 px-6 py-12 text-center">
+          <p class="text-lg font-medium text-white/85">视频尚未上传</p>
+          <p class="mt-2 text-sm leading-6 text-white/50">
+            请把演示视频保存为 <code class="rounded bg-white/10 px-1.5 py-0.5 text-amber-300">demo/demo.mp4</code>，
+            与 <code class="rounded bg-white/10 px-1.5 py-0.5">index.html</code> 放在同一目录即可自动播放。
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部快捷键提示 -->
+    <footer class="px-4 pb-3 text-center text-[11px] text-white/30 sm:text-xs">
+      <span class="mx-2">空格 播放/暂停</span>
+      <span class="mx-2">← → 快退/快进</span>
+      <span class="mx-2">F 全屏</span>
+      <span class="mx-2">M 静音</span>
+    </footer>
+
+  </div>
+
+<script>
+(function () {
+  var video = document.getElementById('demo');
+  var missing = document.getElementById('missing');
+
+  function showMissing() {
+    video.classList.add('hidden');
+    missing.classList.remove('hidden');
+    missing.classList.add('block');
+  }
+
+  // 文件不存在 / 解码失败
+  video.addEventListener('error', showMissing, true);
+  var source = video.querySelector('source');
+  if (source) source.addEventListener('error', showMissing);
+  video.addEventListener('loadeddata', function () {
+    missing.classList.add('hidden');
+    missing.classList.remove('block');
+    video.classList.remove('hidden');
+  });
+
+  // 主动探测一次，避免某些浏览器不触发 error
+  fetch(video.currentSrc || './demo.mp4', { method: 'HEAD' })
+    .then(function (r) { if (!r.ok) showMissing(); })
+    .catch(showMissing);
+
+  // 快捷键
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    switch (e.key.toLowerCase()) {
+      case ' ':
+        e.preventDefault();
+        video.paused ? video.play() : video.pause();
+        break;
+      case 'f':
+        if (document.fullscreenElement) document.exitFullscreen();
+        else video.requestFullscreen && video.requestFullscreen();
+        break;
+      case 'm':
+        video.muted = !video.muted;
+        break;
+      case 'arrowleft':
+        e.preventDefault();
+        video.currentTime = Math.max(0, video.currentTime - 5);
+        break;
+      case 'arrowright':
+        e.preventDefault();
+        video.currentTime = Math.min(video.duration || 0, video.currentTime + 5);
+        break;
+    }
+  });
+
+  // 双击全屏
+  video.addEventListener('dblclick', function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else video.requestFullscreen && video.requestFullscreen();
+  });
+})();
+</script>
+</body>
+</html>
